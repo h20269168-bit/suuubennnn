@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>동물 꾸미기 게임 - Animal Dress-Up Fun</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300..700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#FF6B6B',
+                        secondary: '#4ECDC4',
+                        accent: '#FFE66D',
+                        animal: '#F7FFF7',
+                    },
+                    animation: {
+                        'bounce-slow': 'bounce 3s infinite',
+                        'wiggle': 'wiggle 1s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f0f9ff;
+            overflow-x: hidden;
+        }
+        .canvas-container {
+            aspect-ratio: 1 / 1;
+            max-width: 500px;
+            width: 100%;
+            position: relative;
+            background: white;
+            border-radius: 2rem;
+            box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            overflow: hidden;
+        }
+        .accessory-item {
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .accessory-item:hover {
+            transform: scale(1.1);
+        }
+        .accessory-item.active {
+            border: 3px solid #FF6B6B;
+            background-color: #fff5f5;
+        }
+        .animal-svg {
+            width: 80%;
+            height: 80%;
+            transition: fill 0.3s ease;
+        }
+        .layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+        }
+        .layer svg {
+            width: 80%;
+            height: 80%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center p-4 md:p-8">
+
+    <!-- Header -->
+    <header class="text-center mb-8">
+        <h1 class="text-4xl md:text-5xl font-bold text-primary mb-2 drop-shadow-sm">🐾 동물 꾸미기 게임</h1>
+        <p class="text-gray-600">나만의 특별한 동물을 만들어보세요!</p>
+    </header>
+
+    <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
+        
+        <!-- Game Canvas Area -->
+        <div class="flex flex-col items-center space-y-6">
+            <div id="capture-area" class="canvas-container bg-gradient-to-br from-blue-50 to-indigo-50">
+                <!-- Background Layer -->
+                <div id="bg-layer" class="absolute inset-0 transition-colors duration-500"></div>
+                
+                <!-- Animal Base Layer -->
+                <div class="layer" id="animal-base">
+                    <!-- Default Cat -->
+                    <svg viewBox="0 0 200 200" class="animal-svg" id="main-animal-svg">
+                        <path id="animal-body" d="M100,40 C140,40 170,70 170,110 C170,150 140,180 100,180 C60,180 30,150 30,110 C30,70 60,40 100,40 Z" fill="#FFD93D" />
+                        <!-- Ears -->
+                        <path id="ear-l" d="M60,50 L40,10 L80,45 Z" fill="#FFD93D" />
+                        <path id="ear-r" d="M140,50 L160,10 L120,45 Z" fill="#FFD93D" />
+                        <!-- Eyes -->
+                        <circle cx="75" cy="100" r="8" fill="black" />
+                        <circle cx="125" cy="100" r="8" fill="black" />
+                        <!-- Nose -->
+                        <path d="M95,115 L105,115 L100,122 Z" fill="#FF8E9E" />
+                        <!-- Mouth -->
+                        <path d="M90,130 Q100,140 110,130" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" />
+                    </svg>
+                </div>
+
+                <!-- Accessories Layers -->
+                <div id="hat-layer" class="layer"></div>
+                <div id="glasses-layer" class="layer"></div>
+                <div id="neck-layer" class="layer"></div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex space-x-4">
+                <button onclick="resetGame()" class="flex items-center px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 rounded-full font-bold transition-all">
+                    <i data-lucide="rotate-ccw" class="w-5 h-5 mr-2"></i> 초기화
+                </button>
+                <button onclick="downloadImage()" class="flex items-center px-8 py-3 bg-primary hover:bg-red-500 text-white rounded-full font-bold shadow-lg transform hover:-translate-y-1 transition-all">
+                    <i data-lucide="download" class="w-5 h-5 mr-2"></i> 저장하기
+                </button>
+            </div>
+        </div>
+
+        <!-- Controls Area -->
+        <div class="bg-white p-6 rounded-3xl shadow-xl w-full">
+            <div class="space-y-8">
+                
+                <!-- Animal Selection -->
+                <section>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i data-lucide="dog" class="w-6 h-6 mr-2 text-secondary"></i> 동물 선택
+                    </h3>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div onclick="selectAnimal('cat')" class="accessory-item p-4 rounded-2xl bg-gray-50 flex flex-col items-center" id="btn-cat">
+                            <span class="text-3xl mb-1">🐱</span>
+                            <span class="text-sm font-medium">고양이</span>
+                        </div>
+                        <div onclick="selectAnimal('dog')" class="accessory-item p-4 rounded-2xl bg-gray-50 flex flex-col items-center" id="btn-dog">
+                            <span class="text-3xl mb-1">🐶</span>
+                            <span class="text-sm font-medium">강아지</span>
+                        </div>
+                        <div onclick="selectAnimal('rabbit')" class="accessory-item p-4 rounded-2xl bg-gray-50 flex flex-col items-center" id="btn-rabbit">
+                            <span class="text-3xl mb-1">🐰</span>
+                            <span class="text-sm font-medium">토끼</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Color Selection -->
+                <section>
+                    <h3 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i data-lucide="palette" class="w-6 h-6 mr-2 text-secondary"></i> 색상 변경
+                    </h3>
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="changeColor('#FFD93D')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #FFD93D;"></button>
+                        <button onclick="changeColor('#FF8E9E')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #FF8E9E;"></button>
+                        <button onclick="changeColor('#95CD41')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #95CD41;"></button>
+                        <button onclick="changeColor('#4ECDC4')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #4ECDC4;"></button>
+                        <button onclick="changeColor('#A29BFE')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #A29BFE;"></button>
+                        <button onclick="changeColor('#F7FFF7')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #F7FFF7;"></button>
+                        <button onclick="changeColor('#2D3436')" class="w-10 h-10 rounded-full border-2 border-white shadow-sm" style="background-color: #2D3436;"></button>
+                    </div>
+                </section>
+
+                <!-- Accessories -->
+                <section>
+                    <div class="flex border-b border-gray-100 mb-4">
+                        <button onclick="showTab('hats')" id="tab-hats" class="px-4 py-2 font-bold text-primary border-b-2 border-primary">모자</button>
+                        <button onclick="showTab('glasses')" id="tab-glasses" class="px-4 py-2 font-bold text-gray-400">안경</button>
+                        <button onclick="showTab('neck')" id="tab-neck" class="px-4 py-2 font-bold text-gray-400">목걸이</button>
+                        <button onclick="showTab('bg')" id="tab-bg" class="px-4 py-2 font-bold text-gray-400">배경</button>
+                    </div>
+
+                    <!-- Hats Tab -->
+                    <div id="panel-hats" class="grid grid-cols-4 gap-3">
+                        <div onclick="toggleAccessory('hat', 'none')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16">❌</div>
+                        <div onclick="toggleAccessory('hat', 'crown')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">👑</div>
+                        <div onclick="toggleAccessory('hat', 'party')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🥳</div>
+                        <div onclick="toggleAccessory('hat', 'wizard')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🧙</div>
+                        <div onclick="toggleAccessory('hat', 'cowboy')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🤠</div>
+                    </div>
+
+                    <!-- Glasses Tab -->
+                    <div id="panel-glasses" class="hidden grid grid-cols-4 gap-3">
+                        <div onclick="toggleAccessory('glasses', 'none')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16">❌</div>
+                        <div onclick="toggleAccessory('glasses', 'cool')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🕶️</div>
+                        <div onclick="toggleAccessory('glasses', 'nerd')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">👓</div>
+                        <div onclick="toggleAccessory('glasses', 'heart')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">😍</div>
+                    </div>
+
+                    <!-- Neck Tab -->
+                    <div id="panel-neck" class="hidden grid grid-cols-4 gap-3">
+                        <div onclick="toggleAccessory('neck', 'none')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16">❌</div>
+                        <div onclick="toggleAccessory('neck', 'bowtie')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🎀</div>
+                        <div onclick="toggleAccessory('neck', 'scarf')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🧣</div>
+                        <div onclick="toggleAccessory('neck', 'bell')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16 text-2xl">🔔</div>
+                    </div>
+
+                    <!-- Background Tab -->
+                    <div id="panel-bg" class="hidden grid grid-cols-4 gap-3">
+                        <div onclick="changeBg('default')" class="accessory-item p-2 rounded-xl bg-gray-50 flex justify-center items-center h-16">⚪</div>
+                        <div onclick="changeBg('park')" class="accessory-item p-2 rounded-xl bg-green-100 flex justify-center items-center h-16">🌳</div>
+                        <div onclick="changeBg('beach')" class="accessory-item p-2 rounded-xl bg-yellow-100 flex justify-center items-center h-16">🏖️</div>
+                        <div onclick="changeBg('space')" class="accessory-item p-2 rounded-xl bg-indigo-900 flex justify-center items-center h-16">🚀</div>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <footer class="mt-12 text-gray-400 text-sm pb-8">
+        &copy; 2026 Animal Dress-Up Fun. All rights reserved.
+    </footer>
+
+    <script>
+        // Initialize Lucide Icons
+        lucide.createIcons();
+
+        // Game State
+        let state = {
+            animal: 'cat',
+            color: '#FFD93D',
+            hat: 'none',
+            glasses: 'none',
+            neck: 'none',
+            bg: 'default'
+        };
+
+        // SVGs for Animals
+        const animals = {
+            cat: {
+                body: "M100,40 C140,40 170,70 170,110 C170,150 140,180 100,180 C60,180 30,150 30,110 C30,70 60,40 100,40 Z",
+                ears: `
+                    <path d="M60,50 L40,10 L80,45 Z" fill="currentColor" />
+                    <path d="M140,50 L160,10 L120,45 Z" fill="currentColor" />
+                `
+            },
+            dog: {
+                body: "M100,40 C150,40 180,80 180,120 C180,160 140,190 100,190 C60,190 20,160 20,120 C20,80 50,40 100,40 Z",
+                ears: `
+                    <path d="M40,60 Q20,60 25,110" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" />
+                    <path d="M160,60 Q180,60 175,110" fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="round" />
+                `
+            },
+            rabbit: {
+                body: "M100,60 C140,60 170,90 170,130 C170,170 140,190 100,190 C60,190 30,170 30,130 C30,90 60,60 100,60 Z",
+                ears: `
+                    <path d="M70,70 Q60,0 85,65" fill="currentColor" />
+                    <path d="M130,70 Q140,0 115,65" fill="currentColor" />
+                `
+            }
+        };
+
+        // SVGs for Accessories
+        const accessories = {
+            hat: {
+                crown: `<text x="100" y="55" font-size="40" text-anchor="middle">👑</text>`,
+                party: `<text x="100" y="55" font-size="40" text-anchor="middle">🥳</text>`,
+                wizard: `<text x="100" y="55" font-size="40" text-anchor="middle">🧙</text>`,
+                cowboy: `<text x="100" y="55" font-size="40" text-anchor="middle">🤠</text>`,
+                none: ''
+            },
+            glasses: {
+                cool: `<text x="100" y="105" font-size="30" text-anchor="middle">🕶️</text>`,
+                nerd: `<text x="100" y="105" font-size="30" text-anchor="middle">👓</text>`,
+                heart: `<text x="100" y="105" font-size="30" text-anchor="middle">😍</text>`,
+                none: ''
+            },
+            neck: {
+                bowtie: `<text x="100" y="155" font-size="30" text-anchor="middle">🎀</text>`,
+                scarf: `<text x="100" y="155" font-size="30" text-anchor="middle">🧣</text>`,
+                bell: `<text x="100" y="155" font-size="30" text-anchor="middle">🔔</text>`,
+                none: ''
+            }
+        };
+
+        const backgrounds = {
+            default: 'linear-gradient(to bottom right, #f0f9ff, #e0f2fe)',
+            park: 'linear-gradient(to bottom, #87CEEB, #90EE90)',
+            beach: 'linear-gradient(to bottom, #00BFFF, #F0E68C)',
+            space: 'linear-gradient(to bottom, #000033, #4B0082)'
+        };
+
+        // Functions
+        function selectAnimal(type) {
+            state.animal = type;
+            updateUI();
+        }
+
+        function changeColor(color) {
+            state.color = color;
+            updateUI();
+        }
+
+        function toggleAccessory(type, item) {
+            state[type] = item;
+            updateUI();
+        }
+
+        function changeBg(type) {
+            state.bg = type;
+            updateUI();
+        }
+
+        function showTab(tab) {
+            ['hats', 'glasses', 'neck', 'bg'].forEach(t => {
+                document.getElementById(`panel-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).classList.remove('text-primary', 'border-b-2', 'border-primary');
+                document.getElementById(`tab-${t}`).classList.add('text-gray-400');
+            });
+            document.getElementById(`panel-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).classList.add('text-primary', 'border-b-2', 'border-primary');
+            document.getElementById(`tab-${tab}`).classList.remove('text-gray-400');
+        }
+
+        function updateUI() {
+            // Update Animal
+            const animalData = animals[state.animal];
+            const svg = document.getElementById('main-animal-svg');
+            
+            // Clear and rebuild SVG to avoid path issues
+            svg.innerHTML = `
+                <path id="animal-body" d="${animalData.body}" fill="${state.color}" />
+                <g id="animal-ears" style="color: ${state.color}">${animalData.ears}</g>
+                <!-- Eyes -->
+                <circle cx="${state.animal === 'rabbit' ? 75 : 75}" cy="${state.animal === 'rabbit' ? 120 : 100}" r="8" fill="black" />
+                <circle cx="${state.animal === 'rabbit' ? 125 : 125}" cy="${state.animal === 'rabbit' ? 120 : 100}" r="8" fill="black" />
+                <!-- Nose -->
+                <path d="M${state.animal === 'rabbit' ? '95,135 L105,135 L100,142' : '95,115 L105,115 L100,122'}" fill="#FF8E9E" />
+                <!-- Mouth -->
+                <path d="M${state.animal === 'rabbit' ? '90,150 Q100,160 110,150' : '90,130 Q100,140 110,130'}" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" />
+            `;
+
+            // Update Accessories
+            document.getElementById('hat-layer').innerHTML = `<svg viewBox="0 0 200 200">${accessories.hat[state.hat]}</svg>`;
+            document.getElementById('glasses-layer').innerHTML = `<svg viewBox="0 0 200 200">${accessories.glasses[state.glasses]}</svg>`;
+            document.getElementById('neck-layer').innerHTML = `<svg viewBox="0 0 200 200">${accessories.neck[state.neck]}</svg>`;
+
+            // Update Background
+            document.getElementById('bg-layer').style.background = backgrounds[state.bg];
+
+            // Update Active Buttons
+            ['cat', 'dog', 'rabbit'].forEach(a => {
+                document.getElementById(`btn-${a}`).classList.toggle('active', state.animal === a);
+            });
+        }
+
+        function resetGame() {
+            state = {
+                animal: 'cat',
+                color: '#FFD93D',
+                hat: 'none',
+                glasses: 'none',
+                neck: 'none',
+                bg: 'default'
+            };
+            updateUI();
+        }
+
+        function downloadImage() {
+            const captureArea = document.getElementById('capture-area');
+            
+            // Simple approach: Use a temporary canvas to draw the layers
+            // Note: This is a basic implementation. For high fidelity, html2canvas is usually used,
+            // but we are sticking to vanilla JS as per constraints.
+            // Since we use SVGs and CSS gradients, we can draw them to canvas.
+            
+            const canvas = document.createElement('canvas');
+            canvas.width = 500;
+            canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+
+            // 1. Draw Background
+            if (state.bg === 'default') {
+                ctx.fillStyle = '#f0f9ff';
+                ctx.fillRect(0, 0, 500, 500);
+            } else if (state.bg === 'park') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 500);
+                grad.addColorStop(0, '#87CEEB');
+                grad.addColorStop(1, '#90EE90');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 500, 500);
+            } else if (state.bg === 'beach') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 500);
+                grad.addColorStop(0, '#00BFFF');
+                grad.addColorStop(1, '#F0E68C');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 500, 500);
+            } else if (state.bg === 'space') {
+                const grad = ctx.createLinearGradient(0, 0, 0, 500);
+                grad.addColorStop(0, '#000033');
+                grad.addColorStop(1, '#4B0082');
+                ctx.fillStyle = grad;
+                ctx.fillRect(0, 0, 500, 500);
+            }
+
+            // 2. Draw SVG Layers
+            const svgData = new XMLSerializer().serializeToString(document.getElementById('main-animal-svg'));
+            const hatData = new XMLSerializer().serializeToString(document.getElementById('hat-layer').querySelector('svg'));
+            const glassesData = new XMLSerializer().serializeToString(document.getElementById('glasses-layer').querySelector('svg'));
+            const neckData = new XMLSerializer().serializeToString(document.getElementById('neck-layer').querySelector('svg'));
+
+            const drawSVG = (data) => {
+                return new Promise((resolve) => {
+                    const img = new Image();
+                    const svgBlob = new Blob([data], {type: 'image/svg+xml;charset=utf-8'});
+                    const url = URL.createObjectURL(svgBlob);
+                    img.onload = () => {
+                        ctx.drawImage(img, 50, 50, 400, 400); // Scale to fit
+                        URL.revokeObjectURL(url);
+                        resolve();
+                    };
+                    img.src = url;
+                });
+            };
+
+            // Draw sequentially
+            drawSVG(svgData)
+                .then(() => drawSVG(hatData))
+                .then(() => drawSVG(glassesData))
+                .then(() => drawSVG(neckData))
+                .then(() => {
+                    const link = document.createElement('a');
+                    link.download = 'my-animal.png';
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                });
+        }
+
+        // Initial UI Update
+        updateUI();
+    </script>
+</body>
+</html>
+
